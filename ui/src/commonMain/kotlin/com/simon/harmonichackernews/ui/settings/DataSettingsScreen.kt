@@ -33,6 +33,8 @@ enum class DataSettingsAction {
     ExportBookmarks,
     ImportBookmarks,
     ExportReadingHistory,
+    ExportUserTags,
+    ImportUserTags,
     ClearHistory,
     ClearHiddenPosts,
     ClearPostCache,
@@ -50,6 +52,8 @@ fun DataSettingsRuntime.handleDataSettingsAction(action: DataSettingsAction) {
         DataSettingsAction.ExportBookmarks -> exportBookmarks()
         DataSettingsAction.ImportBookmarks -> showDialog(DataSettingsDialogState.IMPORT)
         DataSettingsAction.ExportReadingHistory -> exportReadingHistory()
+        DataSettingsAction.ExportUserTags -> exportUserTags()
+        DataSettingsAction.ImportUserTags -> requestUserTagsImport()
         DataSettingsAction.ClearHistory -> clearHistory()
         DataSettingsAction.ClearHiddenPosts -> clearHiddenPosts()
         DataSettingsAction.ClearPostCache -> clearPostCache()
@@ -118,6 +122,28 @@ fun DataSettingsScreen(
                     icon = Res.drawable.ic_bookmark_filled,
                     enabled = state.bookmarksEnabled,
                     onClick = { onAction(DataSettingsAction.ImportBookmarks) },
+                )
+            }
+        }
+        item {
+            SettingsCategory("User tags") {
+                SettingRow(
+                    title = "Export user tags",
+                    summary = if (state.tagCount > 0) {
+                        "Save usernames, categories and colors as CSV"
+                    } else {
+                        "No user tags"
+                    },
+                    icon = Res.drawable.ic_tag,
+                    enabled = state.tagCount > 0,
+                    onClick = { onAction(DataSettingsAction.ExportUserTags) },
+                )
+                SettingsDivider()
+                SettingRow(
+                    title = "Import user tags",
+                    summary = "Merge usernames and tags from CSV",
+                    icon = Res.drawable.ic_tag,
+                    onClick = { onAction(DataSettingsAction.ImportUserTags) },
                 )
             }
         }

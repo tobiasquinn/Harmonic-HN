@@ -30,6 +30,7 @@ data class DataSettingsRuntimeState(
 sealed interface DataSettingsRuntimeEffect {
     data class CreateExportDocument(val filename: String, val content: String, val mimeType: String = "text/plain") : DataSettingsRuntimeEffect
     data object OpenSettingsImportDocument : DataSettingsRuntimeEffect
+    data object OpenUserTagsImportDocument : DataSettingsRuntimeEffect
     data object OpenImportDocument : DataSettingsRuntimeEffect
     data object OpenAppLinkSettings : DataSettingsRuntimeEffect
     data object SettingsReset : DataSettingsRuntimeEffect
@@ -108,6 +109,35 @@ class DataSettingsRuntime(
 
     fun requestSettingsImport() {
         mutableEffects.tryEmit(DataSettingsRuntimeEffect.OpenSettingsImportDocument)
+    }
+
+    fun exportUserTags() {
+        val content = service.exportUserTags()
+        if (content == null) {
+            emitMessage(PresentationCopy.TAGS_EXPORT_EMPTY)
+            return
+        }
+        val date = today()
+        mutableEffects.tryEmit(DataSettingsRuntimeEffect.CreateExportDocument(
+            UserTagsTransfer.filename(date.year, date.month, date.day), content, "text/csv",
+        ))
+    }
+
+    fun requestUserTagsImport() {
+        mutableEffects.tryEmit(DataSettingsRuntimeEffect.OpenUserTagsImportDocument)
+    }
+
+    fun importUserTags(content: String) {
+        val count = try {
+            service.importUserTags(content)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            emitMessage(PresentationCopy.READ_ERROR)
+            return
+        }
+        emitMessage(if (count == 0) PresentationCopy.TAGS_IMPORT_EMPTY else PresentationCopy.importedTags(count))
+        refresh()
     }
 
     fun importSettings(content: String) {

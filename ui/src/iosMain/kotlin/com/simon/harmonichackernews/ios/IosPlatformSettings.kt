@@ -168,15 +168,19 @@ private fun IosDataSettings(
                     )
                 }
                 DataSettingsRuntimeEffect.OpenImportDocument,
-                DataSettingsRuntimeEffect.OpenSettingsImportDocument -> {
+                DataSettingsRuntimeEffect.OpenSettingsImportDocument,
+                DataSettingsRuntimeEffect.OpenUserTagsImportDocument -> {
                     checkNotNull(app.platform.textDocuments).importText(
                         object : TextDocumentCallback {
                             override fun complete(content: String?, errorMessage: String?) {
                                 if (errorMessage != null) {
                                     scene.userMessages.show(errorMessage, UserMessageDuration.LONG)
                                 } else if (content != null) {
-                                    if (effect == DataSettingsRuntimeEffect.OpenSettingsImportDocument) runtime.importSettings(content)
-                                    else runtime.importBookmarks(content)
+                                    when (effect) {
+                                        DataSettingsRuntimeEffect.OpenSettingsImportDocument -> runtime.importSettings(content)
+                                        DataSettingsRuntimeEffect.OpenUserTagsImportDocument -> runtime.importUserTags(content)
+                                        else -> runtime.importBookmarks(content)
+                                    }
                                 }
                             }
                         },

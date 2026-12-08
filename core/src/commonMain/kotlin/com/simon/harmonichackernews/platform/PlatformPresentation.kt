@@ -19,6 +19,8 @@ object PresentationCopy {
     const val READ_ERROR = "Read error"
     const val IMPORT_EMPTY = "File contained no bookmarks"
     const val EXPORT_EMPTY = "No bookmarks to export"
+    const val TAGS_EXPORT_EMPTY = "No user tags to export"
+    const val TAGS_IMPORT_EMPTY = "File contained no tags"
     const val TINT_CACHE_CLEARED = "Tint cache cleared"
     const val SETTINGS_RESET = "Settings reset"
 
@@ -30,4 +32,6 @@ object PresentationCopy {
     fun importedBookmarks(count: Int, overwroteExisting: Boolean): String =
         (if (overwroteExisting) "Loaded " else "Added ") +
             "$count ${if (count == 1) "bookmark" else "bookmarks"}"
+
+    fun importedTags(count: Int): String = "Imported $count ${if (count == 1) "user tag" else "user tags"}"
 }

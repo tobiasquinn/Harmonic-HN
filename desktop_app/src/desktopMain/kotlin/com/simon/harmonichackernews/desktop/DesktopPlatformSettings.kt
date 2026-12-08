@@ -266,15 +266,24 @@ private fun DesktopDataSettings(
                         settings = effect.mimeType == "application/json",
                         suggestedName = effect.filename,
                         history = effect.mimeType == "text/csv",
+                        tags = effect.filename.startsWith("HarmonicUserTags"),
                     )
                     if (file == null) return@collect
                     runCatching { withContext(Dispatchers.IO) { file.writeText(effect.content) } }
-                        .onSuccess { scene.userMessages.show(when (effect.mimeType) {
-                            "application/json" -> "Settings exported"
-                            "text/csv" -> "Reading history exported"
+                        .onSuccess { scene.userMessages.show(when {
+                            effect.filename.startsWith("HarmonicUserTags") -> "User tags exported"
+                            effect.mimeType == "application/json" -> "Settings exported"
+                            effect.mimeType == "text/csv" -> "Reading history exported"
                             else -> "Bookmarks exported"
                         }) }
                         .onFailure { scene.userMessages.show("Write error") }
+                }
+                DataSettingsRuntimeEffect.OpenUserTagsImportDocument -> {
+                    val file = chooseTextFile(save = false, settings = false, tags = true)
+                    if (file == null) return@collect
+                    runCatching { withContext(Dispatchers.IO) { file.readText() } }
+                        .onSuccess(runtime::importUserTags)
+                        .onFailure { scene.userMessages.show("Read error") }
                 }
                 DataSettingsRuntimeEffect.OpenImportDocument,
                 DataSettingsRuntimeEffect.OpenSettingsImportDocument -> {
@@ -329,15 +338,22 @@ private fun DesktopDataSettings(
     }
 }
 
-private fun chooseTextFile(save: Boolean, settings: Boolean, suggestedName: String? = null, history: Boolean = false): File? {
+private fun chooseTextFile(
+    save: Boolean,
+    settings: Boolean,
+    suggestedName: String? = null,
+    history: Boolean = false,
+    tags: Boolean = false,
+): File? {
     val chooser = JFileChooser().apply {
         val subject = when {
+            tags -> "user tags"
             history -> "reading history"
             settings -> "settings"
             else -> "bookmarks"
         }
         dialogTitle = "${if (save) "Export" else "Import"} Harmonic $subject"
-        fileFilter = if (history) FileNameExtensionFilter("CSV files", "csv")
+        fileFilter = if (history || tags) FileNameExtensionFilter("CSV files", "csv")
             else FileNameExtensionFilter("Text and JSON files", "txt", "json")
         suggestedName?.let { selectedFile = File(it) }
     }

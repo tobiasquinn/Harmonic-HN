@@ -239,6 +239,7 @@ class HarmonicAppComposition(
         storyResourceTints = storyResourceTints,
         localModels = localModels,
         settingsTransfer = com.simon.harmonichackernews.settings.SettingsTransfer(host.settingsStore, host.appDataStore),
+        userTags = userTags,
     )
 
     /** Creates navigation, retained screen state, and transient messages for one host scene. */

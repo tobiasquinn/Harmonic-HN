@@ -25,6 +25,7 @@ data class DataSettingsSnapshot(
     val aiModelBytes: Long? = null,
     val aiModelNames: List<String> = emptyList(),
     val hiddenPostCount: Int = 0,
+    val tagCount: Int = 0,
 )
 
 data class DataSettingsCounts(
@@ -35,6 +36,7 @@ data class DataSettingsCounts(
     val aiModelsBytes: Long? = null,
     val aiModelNames: List<String> = emptyList(),
     val hiddenPostCount: Int = 0,
+    val tags: Int = 0,
 )
 
 /** Expensive storage totals are refreshed independently from dialog and preference state. */
@@ -66,6 +68,7 @@ object DataSettingsPolicy {
         showChangelog = settings.general.showChangelog,
         aiModelBytes = counts.aiModelsBytes?.coerceAtLeast(0L),
         aiModelNames = counts.aiModelNames,
+        tagCount = counts.tags.coerceAtLeast(0),
     )
 
     fun exportDecision(bookmarkCount: Int): BookmarkExportDecision =
@@ -100,6 +103,7 @@ class DataSettingsService(
     private val settingsTransfer: SettingsTransfer? = null,
     private val hiddenPosts: HiddenPostsStore? = null,
     private val clearRichPreviews: () -> Unit = {},
+    private val userTags: UserTagsRepository? = null,
 ) {
     fun storageCounts(): DataSettingsStorageCounts = DataSettingsStorageCounts(
         posts = storyCache.itemCount(),
@@ -118,6 +122,7 @@ class DataSettingsService(
             tintCache = storage.tints,
             aiModelsBytes = storage.modelBytes,
             aiModelNames = storage.modelNames,
+            tags = userTags?.tags()?.size ?: 0,
         ),
         loggedIn = accounts.currentAccount != null,
     )
@@ -176,6 +181,14 @@ class DataSettingsService(
             "Could not clear AI models"
         }
     }
+
+    fun exportUserTags(): String? = userTags?.let { repository ->
+        repository.tags().takeIf { it.isNotEmpty() }
+            ?.let { tags -> UserTagsTransfer.csv(tags, repository.colors()) }
+    }
+
+    fun importUserTags(content: String): Int =
+        userTags?.let { UserTagsTransfer.applyTo(it, UserTagsTransfer.parse(content)) } ?: 0
 
     fun exportSettings(): String? = settingsTransfer?.export()
 

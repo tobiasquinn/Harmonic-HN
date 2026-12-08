@@ -98,6 +98,36 @@ fun AndroidDataSettingsScreen(
         }
     }
 
+    var pendingTagsExport by rememberSaveable { mutableStateOf<String?>(null) }
+    val tagsExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        val content = pendingTagsExport
+        pendingTagsExport = null
+        if (uri != null && content != null) scope.launch {
+            try {
+                AndroidTextDocuments.write(context, uri, content)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                appComposition.userMessages.show(PresentationCopy.WRITE_ERROR)
+            }
+        }
+    }
+    val tagsImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                runtime.importUserTags(AndroidTextDocuments.read(context, uri))
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                appComposition.userMessages.show(PresentationCopy.READ_ERROR)
+            }
+        }
+    }
+
     var pendingSettingsExport by rememberSaveable { mutableStateOf<String?>(null) }
     val settingsExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -136,6 +166,9 @@ fun AndroidDataSettingsScreen(
                         if (effect.mimeType == "application/json") {
                             pendingSettingsExport = effect.content
                             settingsExportLauncher.launch(effect.filename)
+                        } else if (effect.mimeType == "text/csv" && effect.filename.startsWith("HarmonicUserTags")) {
+                            pendingTagsExport = effect.content
+                            tagsExportLauncher.launch(effect.filename)
                         } else if (effect.mimeType == "text/csv") {
                             HistoryExportActivity.start(context, effect.filename, effect.content)
                         } else {
@@ -145,6 +178,7 @@ fun AndroidDataSettingsScreen(
                     } catch (_: ActivityNotFoundException) {
                         pendingExport.clear()
                         pendingSettingsExport = null
+                        pendingTagsExport = null
                         appComposition.userMessages.show(FILE_PICKER_UNAVAILABLE)
                     } catch (_: IOException) {
                         appComposition.userMessages.show(PresentationCopy.WRITE_ERROR)
@@ -153,6 +187,13 @@ fun AndroidDataSettingsScreen(
                 DataSettingsRuntimeEffect.OpenSettingsImportDocument -> {
                     try {
                         settingsImportLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                    } catch (_: ActivityNotFoundException) {
+                        appComposition.userMessages.show(FILE_PICKER_UNAVAILABLE)
+                    }
+                }
+                DataSettingsRuntimeEffect.OpenUserTagsImportDocument -> {
+                    try {
+                        tagsImportLauncher.launch(arrayOf("text/csv", "text/plain"))
                     } catch (_: ActivityNotFoundException) {
                         appComposition.userMessages.show(FILE_PICKER_UNAVAILABLE)
                     }
