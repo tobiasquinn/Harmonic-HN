@@ -193,7 +193,10 @@ fun AndroidDataSettingsScreen(
                 }
                 DataSettingsRuntimeEffect.OpenUserTagsImportDocument -> {
                     try {
-                        tagsImportLauncher.launch(arrayOf("text/csv", "text/plain"))
+                        // Some document providers label CSVs as spreadsheets or generic files.
+                        tagsImportLauncher.launch(
+                            arrayOf("text/csv", "text/plain", "application/vnd.ms-excel", "application/octet-stream"),
+                        )
                     } catch (_: ActivityNotFoundException) {
                         appComposition.userMessages.show(FILE_PICKER_UNAVAILABLE)
                     }
