@@ -27,6 +27,7 @@ fun DataSettingsRuntimeContent(
             postCache = snapshot.postCacheCount,
             tintCache = snapshot.tintCacheCount,
             aiModelsBytes = snapshot.aiModelBytes,
+            tags = snapshot.tagCount,
         ),
         loggedIn = snapshot.loggedIn,
         showNavigation = showNavigation,
