@@ -2,6 +2,7 @@ package com.simon.harmonichackernews.platform
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import java.io.IOException
 import java.io.Reader
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,12 @@ internal fun Reader.readBoundedText(maxChars: Int): String {
 
 /** Android Storage Access Framework bridge for plain-text import and export documents. */
 object AndroidTextDocuments {
+    suspend fun displayName(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }
+
     suspend fun write(context: Context, uri: Uri, text: String) = withContext(Dispatchers.IO) {
         val outputStream = checkNotNull(context.contentResolver.openOutputStream(uri, "wt")) {
             "Unable to open the selected text document for writing"

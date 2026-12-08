@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.simon.harmonichackernews.settings.SettingsTransfer
+import com.simon.harmonichackernews.settings.UserTagsTransfer
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.simon.harmonichackernews.ui.LocalHarmonicUiDependencies
@@ -24,7 +25,9 @@ import com.simon.harmonichackernews.platform.AndroidTextDocuments
 import com.simon.harmonichackernews.settings.DataSettingsRuntimeEffect
 import com.simon.harmonichackernews.platform.PresentationCopy
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 private const val FILE_PICKER_UNAVAILABLE = "No system file picker is available."
@@ -119,7 +122,17 @@ fun AndroidDataSettingsScreen(
     ) { uri ->
         if (uri != null) scope.launch {
             try {
-                runtime.importUserTags(AndroidTextDocuments.read(context, uri))
+                val name = AndroidTextDocuments.displayName(context, uri)
+                val isSupportedFile = name?.endsWith(".csv", ignoreCase = true) == true ||
+                    withContext(Dispatchers.IO) {
+                        val type = context.contentResolver.getType(uri)
+                        type == "text/csv" || type == "text/plain"
+                    }
+                if (isSupportedFile) {
+                    runtime.importUserTags(AndroidTextDocuments.read(context, uri, UserTagsTransfer.MAX_CHARS))
+                } else {
+                    appComposition.userMessages.show("Choose a CSV file to import user tags.")
+                }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
@@ -193,10 +206,8 @@ fun AndroidDataSettingsScreen(
                 }
                 DataSettingsRuntimeEffect.OpenUserTagsImportDocument -> {
                     try {
-                        // Some document providers label CSVs as spreadsheets or generic files.
-                        tagsImportLauncher.launch(
-                            arrayOf("text/csv", "text/plain", "application/vnd.ms-excel", "application/octet-stream"),
-                        )
+                        // A document provider's MIME type can hide files with a CSV extension.
+                        tagsImportLauncher.launch(arrayOf("*/*"))
                     } catch (_: ActivityNotFoundException) {
                         appComposition.userMessages.show(FILE_PICKER_UNAVAILABLE)
                     }
